@@ -88,8 +88,10 @@ def main():
         c2w = np.eye(4)
         c2w[:3, :3], c2w[:3, 3] = np.stack([right, np.cross(fwd, right), fwd], 1), p
         orbit.append(shot(final, c2w))
+    orbit = orbit[15:]  # les premières vues sont prises dans la benne du camion
     encode(orbit, OUT / "orbite.mp4")
     cv2.imwrite(str(OUT / "orbite.png"), orbit[0][..., ::-1])
+    cv2.imwrite(str(OUT / "artefact.png"), orbit[5 * FPS - 15][..., ::-1])  # ciel peu photographié (slide 15)
 
     # 3. Vidéo de secours : photos d'entrée, construction, modèle final
     grid = []

@@ -1,0 +1,84 @@
+/* Style imposé : fond blanc, texte #1A1A1A, un accent #1F3A5F, gris secondaire.
+   Pas de cartes, ombres, dégradés, icônes ni animations. Stage 1920 × 1080. */
+@font-face { font-family: "Source Sans 3"; src: url("fonts/SourceSans3.ttf") format("truetype"); font-weight: 200 900; }
+@font-face { font-family: "Source Code Pro"; src: url("fonts/SourceCodePro.ttf") format("truetype"); font-weight: 200 900; }
+
+:root { --ink: #1A1A1A; --acc: #1F3A5F; --grey: #5F6670; --nerf: #8A8F98; --rule: #C9CDD3; --stage-bg: #fff; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Source Sans 3", sans-serif; color: var(--ink); }
+svg text { font-family: "Source Sans 3", sans-serif; }
+
+.slide h2 { position: absolute; left: 120px; top: 72px; font-size: 56px; font-weight: 600; line-height: 1.1; }
+.slide .content { position: absolute; left: 120px; right: 120px; top: 200px; bottom: 110px; }
+.slide .source { position: absolute; left: 120px; bottom: 40px; font-size: 24px; color: var(--grey); max-width: 1560px; }
+.slide .num { position: absolute; right: 120px; bottom: 40px; font-size: 24px; color: var(--grey); }
+.slide .notes { display: none; }
+
+.bullets { list-style: none; font-size: 40px; line-height: 1.25; }
+.bullets li { padding-left: 1.1em; text-indent: -1.1em; margin-bottom: 26px; }
+.bullets li::before { content: "– "; color: var(--grey); }
+
+/* A : texte à gauche, figure dominante à droite (1040 × 700) */
+.content.A { display: grid; grid-template-columns: 560px 1040px; column-gap: 80px; align-items: start; }
+.content.A .figure video, .content.A .figure img { width: 1040px; height: 585px; object-fit: cover; display: block; }
+.byline { margin-top: 60px; font-size: 28px; line-height: 1.4; color: var(--grey); }
+.byline span { display: block; }
+
+/* W : figure pleine largeur, tirets dessous */
+.content.W { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 40px; }
+
+/* C : code puis tirets ; D : démo ; V : vidéo seule */
+.content.C, .content.D { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 28px; }
+.content.C .figure { display: flex; flex-direction: column; gap: 16px; }
+.content.C .text .bullets, .content.E .text .bullets, .content.W .text .bullets { display: flex; gap: 80px; }
+.content.C .bullets li, .content.E .bullets li, .content.W .bullets li { margin-bottom: 0; }
+.content.V .figure video { width: 1333px; height: 750px; display: block; background: #000; }
+.content.D .figure { display: flex; flex-direction: column; gap: 70px; }
+
+.code { font-family: "Source Code Pro", monospace; font-size: 32px; line-height: 46px; color: var(--grey); white-space: pre; }
+.code .file { font-family: "Source Sans 3", sans-serif; font-size: 26px; height: 46px; line-height: 46px; color: var(--grey); }
+.code .no { display: inline-block; width: 3.2em; color: var(--nerf); }
+.code .ln.mk { color: var(--ink); font-weight: 600; }
+.code .ln.hl { color: var(--acc); font-weight: 700; background: #E4EAF2; }
+.code.cmd { color: var(--ink); }
+.code-wrap { display: flex; gap: 60px; }
+.code-labels { font-size: 30px; color: var(--acc); font-weight: 600; }
+.code-labels div { height: 46px; line-height: 46px; }
+
+/* E : slide 13, images début / milieu / fin + courbes */
+.content.E { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 24px; }
+.stages { display: flex; gap: 56px; margin-bottom: 8px; }
+.stages img { width: 448px; height: 252px; object-fit: cover; display: block; }
+.stages figcaption { font-size: 24px; color: var(--grey); margin-top: 6px; }
+
+/* T : tableau à lignes horizontales */
+table.cmp { border-collapse: collapse; font-size: 40px; }
+table.cmp th, table.cmp td { text-align: left; padding: 20px 90px 20px 0; border-bottom: 2px solid var(--rule); }
+table.cmp th { font-weight: 700; }
+table.cmp th.nerf { color: var(--nerf); }
+table.cmp th.gs { color: var(--acc); }
+table.cmp td:first-child { color: var(--grey); }
+table.cmp td:last-child { color: var(--acc); font-weight: 600; }
+.tnote { position: absolute; left: 120px; bottom: 96px; font-size: 26px; color: var(--grey); max-width: 1680px; }
+
+/* Slide 2 : emplacements à compléter */
+.todo-grid { display: grid; grid-template-columns: repeat(3, 320px); gap: 40px; }
+.todo { height: 300px; border: 2px dashed var(--rule); padding: 24px; font-size: 26px; color: var(--grey); display: flex; flex-direction: column; justify-content: space-between; }
+.todo b { font-size: 30px; color: var(--ink); }
+
+/* Slide 15 */
+.artefact { position: relative; width: 1040px; }
+.artefact svg { position: absolute; left: 0; top: 0; width: 1040px; height: 585px; }
+.artefact figcaption { font-size: 26px; color: var(--grey); margin-top: 12px; }
+
+.refs { font-size: 28px; line-height: 1.35; padding-left: 1.4em; max-width: 1680px; }
+.refs li { margin-bottom: 22px; }
+.content.R { display: block; }
+
+/* Aides hors stage : notes orateur (touche N), rapport de vérification */
+#notesPanel { display: none; position: fixed; left: 0; right: 0; bottom: 0; max-height: 40vh; overflow: auto;
+  background: #fff; border-top: 2px solid var(--acc); padding: 16px 24px; font-size: 18px; z-index: 2000; }
+#notesPanel.on { display: block; }
+#check { display: none; }
+@page { size: 1920px 1080px; margin: 0; }
+@media print { #notesPanel, #check { display: none !important; } }

@@ -41,7 +41,13 @@ Le portable ne fait qu'afficher des images JPEG, et tout le rendu se fait sur le
 | Page blanche ou « Connection refused » | La visionneuse n'est pas lancée, ou le tunnel est fermé. Relancer `ssh -L …` puis `./demo.sh` |
 | « Address already in use » | Une ancienne visionneuse tourne encore : `pkill -f "viewer.py results"`, puis relancer |
 | Image figée | Recharger la page (F5) |
-| SSH impossible (réseau de l'école) | Passer en partage 4G. Sinon, utiliser la **vidéo de secours** de la slide 12b |
+| SSH impossible (réseau de l'école, sous-réseau différent) | Passer par **Tailscale** : `ssh -L 8080:localhost:8080 nforest001@sas`, puis le partage 4G, puis la **vidéo de secours** (slide 12b, touche V) |
 | Bloqué plus de 10 s | Ne pas déboguer en direct : lancer la vidéo de secours |
 
 Plan B machine : deepeirb [À COMPLÉTER].
+
+## Supports
+
+- Diapos : ouvrir `slides/index.html` (hors ligne). Flèches pour naviguer, **N** pour les notes, **V** pour la vidéo de secours.
+- `export/deck.pdf` (une slide par page) et `export/deck.pptx` (pour Google Slides : Fichier → Importer des diapositives). Notes orateur : `notes.md`.
+- Tout est généré par `tools/export.sh`, à partir de `tools/build_deck.py`. Les extraits de code sont relus dans le vrai `train.py`.
