@@ -1,0 +1,97 @@
+[
+ {
+  "iteration": 1,
+  "gaussiennes": 136029,
+  "loss": 0.2927
+ },
+ {
+  "iteration": 10,
+  "gaussiennes": 136029,
+  "loss": 0.2702
+ },
+ {
+  "iteration": 30,
+  "gaussiennes": 136029,
+  "loss": 0.241
+ },
+ {
+  "iteration": 100,
+  "gaussiennes": 136029,
+  "loss": 0.1944
+ },
+ {
+  "iteration": 200,
+  "gaussiennes": 136029,
+  "loss": 0.1543
+ },
+ {
+  "iteration": 300,
+  "gaussiennes": 136029,
+  "loss": 0.1327
+ },
+ {
+  "iteration": 500,
+  "gaussiennes": 136029,
+  "loss": 0.1149
+ },
+ {
+  "iteration": 700,
+  "gaussiennes": 139302,
+  "loss": 0.112
+ },
+ {
+  "iteration": 1000,
+  "gaussiennes": 204940,
+  "loss": 0.1024
+ },
+ {
+  "iteration": 1500,
+  "gaussiennes": 415837,
+  "loss": 0.0981
+ },
+ {
+  "iteration": 2000,
+  "gaussiennes": 650620,
+  "loss": 0.0916
+ },
+ {
+  "iteration": 3000,
+  "gaussiennes": 1051583,
+  "loss": 0.0913
+ },
+ {
+  "iteration": 4000,
+  "gaussiennes": 1193738,
+  "loss": 0.0911
+ },
+ {
+  "iteration": 5000,
+  "gaussiennes": 1486286,
+  "loss": 0.0875
+ },
+ {
+  "iteration": 7000,
+  "gaussiennes": 1692416,
+  "loss": 0.0878
+ },
+ {
+  "iteration": 10000,
+  "gaussiennes": 1875410,
+  "loss": 0.0882
+ },
+ {
+  "iteration": 15000,
+  "gaussiennes": 2058688,
+  "loss": 0.0843
+ },
+ {
+  "iteration": 20000,
+  "gaussiennes": 2058688,
+  "loss": 0.0846
+ },
+ {
+  "iteration": 30000,
+  "gaussiennes": 2058688,
+  "loss": 0.0857
+ }
+]

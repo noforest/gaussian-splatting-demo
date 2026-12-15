@@ -72,26 +72,37 @@ def on_gpu(params):
     return _gpu["g"]
 
 
-def main(model_dir, scene_dir, height=540, play_seconds=45):
-    model_dir, scene_dir = Path(model_dir), Path(scene_dir)
-    cams = json.loads((model_dir / "cameras.json").read_text())
+def load_scene(model_dir, scene_dir):
+    """Caméras d'entraînement, instantanés triés, et la photo de référence pour « comparer »."""
+    cams = json.loads((Path(model_dir) / "cameras.json").read_text())
     c2ws = np.stack([np.vstack([np.c_[c["rotation"], c["position"]], [0, 0, 0, 1]]) for c in cams])
     fovy = 2 * np.arctan(cams[0]["height"] / 2 / cams[0]["fy"])
-
-    # Instantanés de l'entraînement, et une photo d'entrée pour « comparer »
-    snaps = sorted(model_dir.glob("point_cloud/iteration_*"), key=lambda p: int(p.name.split("_")[1]))
+    snaps = sorted(Path(model_dir).glob("point_cloud/iteration_*"), key=lambda p: int(p.name.split("_")[1]))
     ref = cams[len(cams) // 2]
-    photo = cv2.cvtColor(cv2.imread(str(scene_dir / "images" / ref["img_name"])), cv2.COLOR_BGR2RGB)
+    photo = cv2.cvtColor(cv2.imread(str(Path(scene_dir) / "images" / ref["img_name"])), cv2.COLOR_BGR2RGB)
     photo = cv2.resize(photo, (ref["width"], ref["height"]), interpolation=cv2.INTER_AREA)
+    return cams, c2ws, fovy, snaps, ref, c2ws[len(cams) // 2], photo
+
+
+@torch.no_grad()
+def compare(params, ref, ref_c2w, fovy, photo):
+    """Rendu depuis la caméra de la photo et loss de l'entraînement (Kerbl 2023, éq. 7)."""
+    out = draw(on_gpu(params), ref_c2w, fovy, ref["width"], ref["height"])
     photo_t = torch.tensor(photo, device="cuda").permute(2, 0, 1).float() / 255
+    loss = 0.8 * l1_loss(out, photo_t) + 0.2 * (1 - ssim(out, photo_t))
+    return out, loss.item()
+
+
+def main(model_dir, scene_dir, height=540, play_seconds=45):
+    cams, c2ws, fovy, snaps, ref, ref_c2w, photo = load_scene(model_dir, scene_dir)
+    scene_dir = Path(scene_dir)
     models = []
     for s in snaps:
         g = load_snapshot(s)
-        out = draw(on_gpu(g), c2ws[len(cams) // 2], fovy, ref["width"], ref["height"])
-        loss = 0.8 * l1_loss(out, photo_t) + 0.2 * (1 - ssim(out, photo_t))  # Kerbl 2023, éq. 7
+        out, loss = compare(g, ref, ref_c2w, fovy, photo)
         models.append(dict(g=g, it=int(s.name.split("_")[1]), n=len(g["_xyz"]),
-                           loss=loss.item(), compare=np.hstack([photo, to_jpeg_ready(out)])))
-        print(f"itération {models[-1]['it']:>6} · {models[-1]['n']:>9,} gaussiennes · loss {loss.item():.3f}", flush=True)
+                           loss=loss, compare=np.hstack([photo, to_jpeg_ready(out)])))
+        print(f"itération {models[-1]['it']:>6} · {models[-1]['n']:>9,} gaussiennes · loss {loss:.3f}", flush=True)
 
     server = viser.ViserServer(host="127.0.0.1", port=8080, verbose=False)
     server.gui.configure_theme(show_logo=False)
@@ -100,7 +111,7 @@ def main(model_dir, scene_dir, height=540, play_seconds=45):
     play = server.gui.add_button("Rejouer la construction")
     final = server.gui.add_button("Modèle final")
     show = server.gui.add_checkbox("Photos d'entrée", True)
-    compare = server.gui.add_image(models[0]["compare"], label="Photo | rendu")
+    panel = server.gui.add_image(models[0]["compare"], label="Photo | rendu")
     frusta = []
     for c, c2w in list(zip(cams, c2ws))[::5]:
         thumb = cv2.resize(photo if c is ref else cv2.cvtColor(
@@ -131,7 +142,7 @@ def main(model_dir, scene_dir, height=540, play_seconds=45):
             seen["snap"] = int(slider.value)
             status.content = (f"**Itération {m['it']:,}** · {m['n']:,} gaussiennes · "
                               f"loss {m['loss']:.3f}").replace(",", " ")
-            compare.image = m["compare"]
+            panel.image = m["compare"]
         for cid, client in server.get_clients().items():
             key = (int(slider.value), *client.camera.wxyz, *client.camera.position)
             if seen.get(cid) == key:
