@@ -43,6 +43,35 @@ def to_jpeg_ready(img):
     return (img.permute(1, 2, 0) * 255).byte().cpu().numpy()
 
 
+FIELDS = ["_xyz", "_features_dc", "_features_rest", "_scaling", "_rotation", "_opacity"]
+
+
+def load_snapshot(snap):
+    """Paramètres d'un instantané en RAM. load_ply (code des auteurs) est lent : cache .pt."""
+    cache = snap / "viewer_cache.pt"
+    if not cache.exists():
+        g = GaussianModel(3)
+        g.load_ply(str(snap / "point_cloud.ply"))
+        torch.save({f: getattr(g, f).detach().cpu() for f in FIELDS}, cache)
+    return torch.load(cache)
+
+
+_gpu = {}
+
+
+def on_gpu(params):
+    """Un seul instantané sur le GPU à la fois (2 M de gaussiennes ≈ 0,5 Go chacun)."""
+    if _gpu.get("src") is not params:
+        _gpu.clear()
+        torch.cuda.empty_cache()
+        g = GaussianModel(3)
+        for f in FIELDS:
+            setattr(g, f, params[f].cuda())
+        g.active_sh_degree = 3
+        _gpu.update(src=params, g=g)
+    return _gpu["g"]
+
+
 def main(model_dir, scene_dir, height=540, play_seconds=45):
     model_dir, scene_dir = Path(model_dir), Path(scene_dir)
     cams = json.loads((model_dir / "cameras.json").read_text())
@@ -57,13 +86,12 @@ def main(model_dir, scene_dir, height=540, play_seconds=45):
     photo_t = torch.tensor(photo, device="cuda").permute(2, 0, 1).float() / 255
     models = []
     for s in snaps:
-        g = GaussianModel(3)
-        g.load_ply(str(s / "point_cloud.ply"))
-        out = draw(g, c2ws[len(cams) // 2], fovy, ref["width"], ref["height"])
+        g = load_snapshot(s)
+        out = draw(on_gpu(g), c2ws[len(cams) // 2], fovy, ref["width"], ref["height"])
         loss = 0.8 * l1_loss(out, photo_t) + 0.2 * (1 - ssim(out, photo_t))  # Kerbl 2023, éq. 7
-        models.append(dict(g=g, it=int(s.name.split("_")[1]), n=g.get_xyz.shape[0],
+        models.append(dict(g=g, it=int(s.name.split("_")[1]), n=len(g["_xyz"]),
                            loss=loss.item(), compare=np.hstack([photo, to_jpeg_ready(out)])))
-        print(f"itération {models[-1]['it']:>6} · {models[-1]['n']:>9,} gaussiennes · loss {loss.item():.3f}")
+        print(f"itération {models[-1]['it']:>6} · {models[-1]['n']:>9,} gaussiennes · loss {loss.item():.3f}", flush=True)
 
     server = viser.ViserServer(host="127.0.0.1", port=8080, verbose=False)
     server.gui.configure_theme(show_logo=False)
@@ -91,7 +119,7 @@ def main(model_dir, scene_dir, height=540, play_seconds=45):
         client.camera.position, client.camera.look_at = c2ws[0, :3, 3], c2ws[:, :3, 3].mean(0)
         client.camera.fov = fovy
 
-    print("Visionneuse prête : http://localhost:8080  (Ctrl+C pour quitter)")
+    print("Visionneuse prête : http://localhost:8080  (Ctrl+C pour quitter)", flush=True)
     seen = {}
     while True:
         if state["play_from"] is not None:  # lecture : tous les instantanés en play_seconds
@@ -111,7 +139,7 @@ def main(model_dir, scene_dir, height=540, play_seconds=45):
             seen[cid] = key
             c2w = np.eye(4)
             c2w[:3, :3], c2w[:3, 3] = tf.SO3(client.camera.wxyz).as_matrix(), client.camera.position
-            img = draw(m["g"], c2w, client.camera.fov, int(height * client.camera.aspect), height)
+            img = draw(on_gpu(m["g"]), c2w, client.camera.fov, int(height * client.camera.aspect), height)
             client.scene.set_background_image(to_jpeg_ready(img), format="jpeg", jpeg_quality=85)
         time.sleep(0.03)
 
