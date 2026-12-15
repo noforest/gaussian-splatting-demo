@@ -39,7 +39,7 @@ Le portable ne fait qu'afficher des images JPEG, et tout le rendu se fait sur le
 | Symptôme | Action |
 |---|---|
 | Page blanche ou « Connection refused » | La visionneuse n'est pas lancée, ou le tunnel est fermé. Relancer `ssh -L …` puis `./demo.sh` |
-| « Address already in use » | Une ancienne visionneuse tourne encore : `pkill -f "viewer.py results"`, puis relancer |
+| « Port 8080 déjà pris » | Une ancienne visionneuse tourne encore : `pkill -f "viewer.py"`, puis relancer |
 | Image figée | Recharger la page (F5) |
 | SSH impossible (réseau de l'école, sous-réseau différent) | Passer par **Tailscale** : `ssh -L 8080:localhost:8080 nforest001@sas`, puis le partage 4G, puis la **vidéo de secours** (slide 12b, touche V) |
 | Bloqué plus de 10 s | Ne pas déboguer en direct : lancer la vidéo de secours |

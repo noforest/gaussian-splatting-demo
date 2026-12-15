@@ -31,7 +31,7 @@ Les 19 points sont dans `slides/media/courbe.json`. La densification s'arrête �
 
 | Mesure | Valeur |
 |---|---|
-| Démarrage, cache `viewer_cache.pt` présent | 6,0 s |
+| Démarrage, cache `viewer_cache.pt` présent | 5 à 6,6 s (6 essais) |
 | Premier démarrage (création du cache, lecture des 19 `.ply`) | ≈ 3 min |
 | Mémoire GPU (nvidia-smi), un instantané chargé | ≈ 7,9 Go |
 | Lecture « Rejouer la construction » | 45 s |
@@ -47,6 +47,7 @@ Les 19 points sont dans `slides/media/courbe.json`. La densification s'arrête �
 
 | Date | Démarrage visionneuse | Tunnel SSH | Remarque |
 |---|---|---|---|
-| [À COMPLÉTER] | | | |
-| [À COMPLÉTER] | | | |
-| [À COMPLÉTER] | | | |
+| 15/12/2026, essai 1 | 5,6 s, HTTP 200 | non (test local) | 2e lancement refusé proprement, port libéré à l'arrêt |
+| 15/12/2026, essai 2 | 5,0 s, HTTP 200 | non (test local) | idem |
+| 15/12/2026, essai 3 | 5,1 s, HTTP 200 | non (test local) | idem |
+| [À COMPLÉTER] depuis le portable | | eduroam ou Tailscale | à faire avant le jour J |

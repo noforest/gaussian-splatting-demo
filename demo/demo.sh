@@ -18,6 +18,6 @@ case "${1:-demo}" in
     "$PY" train.py -s "$SCENE" -m "$MODEL" -r "$RES" --disable_viewer \
       --iterations 30000 --save_iterations $SNAPS --test_iterations -1 ;;
   demo)
-    "$PY" viewer.py "$MODEL" "$SCENE" ;;
+    exec "$PY" viewer.py "$MODEL" "$SCENE" ;;
   *) sed -n 2,5p "$0"; exit 1 ;;
 esac

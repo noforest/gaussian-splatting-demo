@@ -8,6 +8,7 @@ Usage : python viewer.py MODEL_DIR SCENE_DIR
 Affichage : ssh -L 8080:localhost:8080 <pc>, puis http://localhost:8080
 """
 import json
+import socket
 import sys
 import time
 from pathlib import Path
@@ -94,6 +95,9 @@ def compare(params, ref, ref_c2w, fovy, photo):
 
 
 def main(model_dir, scene_dir, height=540, play_seconds=45):
+    with socket.socket() as sock:  # viser passerait en silence sur 8081 : le tunnel ne verrait rien
+        if sock.connect_ex(("127.0.0.1", 8080)) == 0:
+            sys.exit('Port 8080 déjà pris (ancienne visionneuse ?) : pkill -f "viewer.py" puis relancer')
     cams, c2ws, fovy, snaps, ref, ref_c2w, photo = load_scene(model_dir, scene_dir)
     scene_dir = Path(scene_dir)
     models = []
