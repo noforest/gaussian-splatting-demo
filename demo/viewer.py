@@ -1,0 +1,120 @@
+"""Visionneuse web légère : rejoue un entraînement 3DGS déjà fait (Kerbl et al., 2023).
+
+Charge les instantanés point_cloud/iteration_*/point_cloud.ply enregistrés par le
+train.py officiel et les rend avec le rendu officiel (gaussian_renderer.render) sur
+le GPU du PC. Le navigateur ne reçoit que des images JPEG : l'écran ne calcule rien.
+
+Usage : python viewer.py MODEL_DIR SCENE_DIR
+Affichage : ssh -L 8080:localhost:8080 <pc>, puis http://localhost:8080
+"""
+import json
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import cv2
+import numpy as np
+import torch
+import viser
+import viser.transforms as tf
+
+sys.path.insert(0, str(Path(__file__).parent / "gaussian-splatting"))
+from gaussian_renderer import render  # code des auteurs
+from scene.cameras import MiniCam
+from scene.gaussian_model import GaussianModel
+from utils.graphics_utils import getProjectionMatrix
+from utils.loss_utils import l1_loss, ssim
+
+PIPE = SimpleNamespace(convert_SHs_python=False, compute_cov3D_python=False, debug=False, antialiasing=False)
+BG = torch.zeros(3, device="cuda")
+
+
+@torch.no_grad()
+def draw(g, c2w, fovy, W, H):
+    """Rendu officiel depuis une caméra c2w (convention OpenCV) → image [3, H, W]."""
+    fovx = 2 * np.arctan(np.tan(fovy / 2) * W / H)
+    wvt = torch.tensor(np.linalg.inv(c2w).T, dtype=torch.float32, device="cuda")
+    proj = wvt @ getProjectionMatrix(0.01, 100.0, fovx, fovy).T.cuda()
+    return render(MiniCam(W, H, fovy, fovx, 0.01, 100.0, wvt, proj), g, PIPE, BG)["render"].clamp(0, 1)
+
+
+def to_jpeg_ready(img):
+    return (img.permute(1, 2, 0) * 255).byte().cpu().numpy()
+
+
+def main(model_dir, scene_dir, height=540, play_seconds=45):
+    model_dir, scene_dir = Path(model_dir), Path(scene_dir)
+    cams = json.loads((model_dir / "cameras.json").read_text())
+    c2ws = np.stack([np.vstack([np.c_[c["rotation"], c["position"]], [0, 0, 0, 1]]) for c in cams])
+    fovy = 2 * np.arctan(cams[0]["height"] / 2 / cams[0]["fy"])
+
+    # Instantanés de l'entraînement, et une photo d'entrée pour « comparer »
+    snaps = sorted(model_dir.glob("point_cloud/iteration_*"), key=lambda p: int(p.name.split("_")[1]))
+    ref = cams[len(cams) // 2]
+    photo = cv2.cvtColor(cv2.imread(str(scene_dir / "images" / ref["img_name"])), cv2.COLOR_BGR2RGB)
+    photo = cv2.resize(photo, (ref["width"], ref["height"]), interpolation=cv2.INTER_AREA)
+    photo_t = torch.tensor(photo, device="cuda").permute(2, 0, 1).float() / 255
+    models = []
+    for s in snaps:
+        g = GaussianModel(3)
+        g.load_ply(str(s / "point_cloud.ply"))
+        out = draw(g, c2ws[len(cams) // 2], fovy, ref["width"], ref["height"])
+        loss = 0.8 * l1_loss(out, photo_t) + 0.2 * (1 - ssim(out, photo_t))  # Kerbl 2023, éq. 7
+        models.append(dict(g=g, it=int(s.name.split("_")[1]), n=g.get_xyz.shape[0],
+                           loss=loss.item(), compare=np.hstack([photo, to_jpeg_ready(out)])))
+        print(f"itération {models[-1]['it']:>6} · {models[-1]['n']:>9,} gaussiennes · loss {loss.item():.3f}")
+
+    server = viser.ViserServer(host="127.0.0.1", port=8080, verbose=False)
+    server.gui.configure_theme(show_logo=False)
+    status = server.gui.add_markdown("")
+    slider = server.gui.add_slider("Instantané", 0, len(models) - 1, 1, 0)
+    play = server.gui.add_button("Rejouer la construction")
+    final = server.gui.add_button("Modèle final")
+    show = server.gui.add_checkbox("Photos d'entrée", True)
+    compare = server.gui.add_image(models[0]["compare"], label="Photo | rendu")
+    frusta = []
+    for c, c2w in list(zip(cams, c2ws))[::5]:
+        thumb = cv2.resize(photo if c is ref else cv2.cvtColor(
+            cv2.imread(str(scene_dir / "images" / c["img_name"])), cv2.COLOR_BGR2RGB), (96, 54))
+        frusta.append(server.scene.add_camera_frustum(
+            f"/photos/{c['img_name']}", fovy, c["width"] / c["height"], scale=0.15,
+            wxyz=tf.SO3.from_matrix(c2w[:3, :3]).wxyz, position=c2w[:3, 3], image=thumb))
+    show.on_update(lambda _: [setattr(f, "visible", show.value) for f in frusta])
+    final.on_click(lambda _: setattr(slider, "value", len(models) - 1))
+    state = dict(play_from=None)
+    play.on_click(lambda _: state.update(play_from=time.time()))
+
+    @server.on_client_connect
+    def _(client):  # vue de départ : une photo d'entrée, tournée vers le centre
+        client.camera.up_direction = -c2ws[:, :3, 1].mean(0)
+        client.camera.position, client.camera.look_at = c2ws[0, :3, 3], c2ws[:, :3, 3].mean(0)
+        client.camera.fov = fovy
+
+    print("Visionneuse prête : http://localhost:8080  (Ctrl+C pour quitter)")
+    seen = {}
+    while True:
+        if state["play_from"] is not None:  # lecture : tous les instantanés en play_seconds
+            k = int((time.time() - state["play_from"]) / play_seconds * len(models))
+            slider.value = min(k, len(models) - 1)
+            state["play_from"] = None if k >= len(models) - 1 else state["play_from"]
+        m = models[int(slider.value)]
+        if seen.get("snap") != int(slider.value):  # n'envoie le panneau qu'au changement
+            seen["snap"] = int(slider.value)
+            status.content = (f"**Itération {m['it']:,}** · {m['n']:,} gaussiennes · "
+                              f"loss {m['loss']:.3f}").replace(",", " ")
+            compare.image = m["compare"]
+        for cid, client in server.get_clients().items():
+            key = (int(slider.value), *client.camera.wxyz, *client.camera.position)
+            if seen.get(cid) == key:
+                continue  # rien n'a bougé : pas de nouveau rendu
+            seen[cid] = key
+            c2w = np.eye(4)
+            c2w[:3, :3], c2w[:3, 3] = tf.SO3(client.camera.wxyz).as_matrix(), client.camera.position
+            img = draw(m["g"], c2w, client.camera.fov, int(height * client.camera.aspect), height)
+            client.scene.set_background_image(to_jpeg_ready(img), format="jpeg", jpeg_quality=85)
+        time.sleep(0.03)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:3])
