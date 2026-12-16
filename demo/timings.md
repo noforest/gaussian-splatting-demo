@@ -36,6 +36,18 @@ Les 19 points sont dans `slides/media/courbe.json`. La densification s'arrête �
 | Mémoire GPU (nvidia-smi), un instantané chargé | ≈ 7,9 Go |
 | Lecture « Rejouer la construction » | 45 s |
 
+### Résolution de la visionneuse (`HEIGHT`, `QUALITY`), mesurée le 16/12/2026 sur le modèle final
+
+Une image 16:9, modèle de 2 058 688 gaussiennes, RTX 3060.
+
+| Réglage | Rendu | Encodage JPEG | Poids d'une image |
+|---|---|---|---|
+| 960 × 540, qualité 85 (défaut, tunnel SSH) | 14 ms | 22 ms | 104 Ko |
+| 1920 × 1080, qualité 95 (écran sur le PC) | 26 ms | 34 ms | 561 Ko |
+| 2560 × 1440, qualité 95 | 38 ms | 58 ms | 883 Ko |
+
+Démarrage avec `HEIGHT=1080 QUALITY=95` : 6 s, HTTP 200.
+
 ## Préparation des supports
 
 | Étape | Durée |

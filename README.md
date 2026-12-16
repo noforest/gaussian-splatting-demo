@@ -19,7 +19,11 @@ cd gaussian-splatting-demo/demo
 cd gaussian-splatting-demo/demo && ./demo.sh     # attendre « Visionneuse prête »
 ```
 
-Si le PC est ailleurs et qu'on présente avec un portable, lancer d'abord sur le portable : `ssh -L 8080:localhost:8080 <utilisateur>@<votre-pc>`.
+**Netteté** : groupe **Affichage** de la visionneuse, curseurs « Hauteur (px) » et « Qualité JPEG ».
+Écran branché sur le PC avec la carte graphique : 1080 et 95, image bien plus nette. À travers un tunnel SSH : garder 540 et 85 (défaut).
+On peut aussi fixer la valeur de départ : `HEIGHT=1080 QUALITY=95 ./demo.sh`.
+
+Si le PC est ailleurs et qu'on présente avec un portable, lancer d'abord sur le portable : `ssh -L 8080:localhost:8080 <utilisateur>@<votre-pc>`, puis `./demo.sh` sans réglage.
 Ouvrir **http://localhost:8080**. Garder le terminal ouvert : le fermer arrête la démo.
 
 ## Piloter (pendant l'oral)

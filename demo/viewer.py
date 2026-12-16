@@ -4,7 +4,7 @@ Charge les instantanés point_cloud/iteration_*/point_cloud.ply enregistrés par
 train.py officiel et les rend avec le rendu officiel (gaussian_renderer.render) sur
 le GPU du PC. Le navigateur ne reçoit que des images JPEG : l'écran ne calcule rien.
 
-Usage : python viewer.py MODEL_DIR SCENE_DIR
+Usage : python viewer.py MODEL_DIR SCENE_DIR [HAUTEUR=540] [QUALITE_JPEG=85]
 Affichage : ssh -L 8080:localhost:8080 <pc>, puis http://localhost:8080
 """
 import json
@@ -94,7 +94,8 @@ def compare(params, ref, ref_c2w, fovy, photo):
     return out, loss.item()
 
 
-def main(model_dir, scene_dir, height=540, play_seconds=45):
+def main(model_dir, scene_dir, height=540, quality=85, play_seconds=45):
+    height, quality = int(height), int(quality)
     with socket.socket() as sock:  # viser passerait en silence sur 8081 : le tunnel ne verrait rien
         if sock.connect_ex(("127.0.0.1", 8080)) == 0:
             sys.exit('Port 8080 déjà pris (ancienne visionneuse ?) : pkill -f "viewer.py" puis relancer')
@@ -116,6 +117,9 @@ def main(model_dir, scene_dir, height=540, play_seconds=45):
     final = server.gui.add_button("Modèle final")
     show = server.gui.add_checkbox("Photos d'entrée", True)
     panel = server.gui.add_image(models[0]["compare"], label="Photo | rendu")
+    with server.gui.add_folder("Affichage"):  # net sur le PC, léger à travers un tunnel SSH
+        res = server.gui.add_slider("Hauteur (px)", 360, 1440, 180, min(max(round(height / 180) * 180, 360), 1440))
+        jpeg = server.gui.add_slider("Qualité JPEG", 50, 100, 5, min(max(round(quality / 5) * 5, 50), 100))
     frusta = []
     for c, c2w in list(zip(cams, c2ws))[::5]:
         thumb = cv2.resize(photo if c is ref else cv2.cvtColor(
@@ -148,16 +152,17 @@ def main(model_dir, scene_dir, height=540, play_seconds=45):
                               f"loss {m['loss']:.3f}").replace(",", " ")
             panel.image = m["compare"]
         for cid, client in server.get_clients().items():
-            key = (int(slider.value), *client.camera.wxyz, *client.camera.position)
+            key = (int(slider.value), res.value, jpeg.value, *client.camera.wxyz, *client.camera.position)
             if seen.get(cid) == key:
                 continue  # rien n'a bougé : pas de nouveau rendu
             seen[cid] = key
             c2w = np.eye(4)
             c2w[:3, :3], c2w[:3, 3] = tf.SO3(client.camera.wxyz).as_matrix(), client.camera.position
-            img = draw(on_gpu(m["g"]), c2w, client.camera.fov, int(height * client.camera.aspect), height)
-            client.scene.set_background_image(to_jpeg_ready(img), format="jpeg", jpeg_quality=85)
+            h = int(res.value)
+            img = draw(on_gpu(m["g"]), c2w, client.camera.fov, int(h * client.camera.aspect), h)
+            client.scene.set_background_image(to_jpeg_ready(img), format="jpeg", jpeg_quality=int(jpeg.value))
         time.sleep(0.03)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:5])

@@ -2,6 +2,7 @@
 # Démo 3DGS avec le code officiel (graphdeco-inria/gaussian-splatting).
 #   ./demo.sh prepare   la veille : entraîne et garde des instantanés (~30 min)
 #   ./demo.sh           pendant l'exposé : rejoue la construction, puis navigation libre
+#   HEIGHT=1080 QUALITY=95 ./demo.sh   image plus belle, si l'écran est branché sur le PC (trop lourd pour un tunnel SSH)
 # Affichage : sur le portable, ssh -L 8080:localhost:8080 <pc>, puis http://localhost:8080
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -18,6 +19,6 @@ case "${1:-demo}" in
     "$PY" train.py -s "$SCENE" -m "$MODEL" -r "$RES" --disable_viewer \
       --iterations 30000 --save_iterations $SNAPS --test_iterations -1 ;;
   demo)
-    exec "$PY" viewer.py "$MODEL" "$SCENE" ;;
-  *) sed -n 2,5p "$0"; exit 1 ;;
+    exec "$PY" viewer.py "$MODEL" "$SCENE" "${HEIGHT:-540}" "${QUALITY:-85}" ;;
+  *) sed -n 2,6p "$0"; exit 1 ;;
 esac
