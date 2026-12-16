@@ -72,8 +72,9 @@ def fill_paragraphs(tf, lines, size, color, bold, align, font=SANS, spacing=None
             p.space_after = Pt(spacing)
         runs = [(line, {})] if isinstance(line, str) else line
         for t, o in runs:
-            add_run(p, t, o.get("size", size), o.get("color", color), o.get("bold", bold), o.get("font", font),
-                    o.get("base"))
+            r = add_run(p, t, o.get("size", size), o.get("color", color), o.get("bold", bold), o.get("font", font),
+                        o.get("base"))
+            r.font.italic = o.get("italic") or None
 
 
 def add_run(p, t, size, color, bold=False, font=SANS, base=None):
@@ -578,8 +579,31 @@ def sR(slide, s):
     takeaway(slide, s, y=4.75)
 
 
+def sQ(slide, s):
+    q = box(slide, M, 1.08, W - 2 * M, 0.92, fill=CODEBG, line=None, align=PP_ALIGN.LEFT, size=11,
+            lines=[[("Question", {"bold": True, "color": NAVY})]] + [[(l, {"italic": True})] for l in s["question"].split("\n\n")])
+    q.text_frame.margin_left = q.text_frame.margin_right = I(0.12)
+    cw = (W - 2 * M - 0.3) / 2
+    for k, col in enumerate(s["answer"]):
+        tb = slide.shapes.add_textbox(I(M + k * (cw + 0.3)), I(2.1), I(cw), I(3.1))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        for i, line in enumerate(col):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            p.space_after = Pt(5)
+            if line.startswith("- "):
+                pPr = p._p.get_or_add_pPr()
+                pPr.set("marL", str(I(0.18)))
+                pPr.set("indent", str(-I(0.18)))
+                etree.SubElement(pPr, qn("a:buFont")).set("typeface", SANS)
+                etree.SubElement(pPr, qn("a:buChar")).set("char", "-")
+                line = line[2:]
+            add_run(p, line, 10.5, INK)
+
+
 LAYOUT = {"1": s1, "2": s2, "3": s3, "4": s4, "5": s5, "6": s6, "7": s7, "8": s8, "9": s9, "10": s10,
-          "11a": s11a, "11b": s11b, "12": s12, "12b": s12b, "13": s13, "14": s14, "15": s15, "R": sR}
+          "11a": s11a, "11b": s11b, "12": s12, "12b": s12b, "13": s13, "14": s14, "15": s15, "R": sR, "Q1": sQ}
 
 
 def seconds(t):
