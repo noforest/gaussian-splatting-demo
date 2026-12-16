@@ -41,13 +41,13 @@ Le portable ne fait qu'afficher des images JPEG, et tout le rendu se fait sur le
 | Page blanche ou « Connection refused » | La visionneuse n'est pas lancée, ou le tunnel est fermé. Relancer `ssh -L …` puis `./demo.sh` |
 | « Port 8080 déjà pris » | Une ancienne visionneuse tourne encore : `pkill -f "viewer.py"`, puis relancer |
 | Image figée | Recharger la page (F5) |
-| SSH impossible (réseau de l'école, sous-réseau différent) | Passer par **Tailscale** : `ssh -L 8080:localhost:8080 nforest001@sas`, puis le partage 4G, puis la **vidéo de secours** (slide 12b, touche V) |
+| SSH impossible (réseau de l'école, sous-réseau différent) | Passer par **Tailscale** : `ssh -L 8080:localhost:8080 nforest001@sas`, puis le partage 4G, puis la **vidéo de secours** (slide masquée 12b) |
 | Bloqué plus de 10 s | Ne pas déboguer en direct : lancer la vidéo de secours |
 
 Plan B machine : deepeirb [À COMPLÉTER].
 
 ## Supports
 
-- Diapos : ouvrir `slides/index.html` (hors ligne). Flèches pour naviguer, **N** pour les notes, **V** pour la vidéo de secours.
-- `export/deck.pdf` (une slide par page) et `export/deck.pptx` (pour Google Slides : Fichier → Importer des diapositives). Notes orateur : `notes.md`.
-- Tout est généré par `tools/export.sh`, à partir de `tools/build_deck.py`. Les extraits de code sont relus dans le vrai `train.py`.
+- **`export/deck.pptx`** est le deck de référence, à importer dans Google Slides (Fichier → Importer des diapositives). Tous les schémas sont des formes natives, modifiables dans Google Slides ou LibreOffice. Notes orateur dans le PPTX et dans `notes.md`.
+- `export/deck.pdf` : export LibreOffice (la slide masquée 12b n'y figure pas). Vidéo de secours : `slides/media/secours.mp4`.
+- Tout est généré par `tools/export.sh` : textes dans `tools/content.py`, mise en page dans `tools/build_pptx.py`, vérifications dans `tools/check_pptx.py`. Police de code : Roboto Mono (Google Fonts), à installer en local pour l'export PDF.
