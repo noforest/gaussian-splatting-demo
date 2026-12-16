@@ -10,3 +10,6 @@ __pycache__/
 # Notes de travail locales
 PLAN.md
 export/build/
+
+# Verrous LibreOffice
+.~lock.*#
